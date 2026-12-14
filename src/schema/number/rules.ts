@@ -37,6 +37,11 @@ export const numberRule = createRule<{ strict?: boolean }>(
       return false
     }
 
+    /**
+     * Keep the original value, since converting a string to
+     * a number drops its trailing zeros ("10.00" becomes 10)
+     */
+    field.$originalValue = value
     field.mutate(valueAsNumber, field)
     return true
   },
@@ -191,11 +196,21 @@ export const nonPositiveRule = createRule(function nonPositive(value, _, field) 
  */
 export const decimalRule = createRule<{ range: [number, number?] }>(
   function decimal(value, options, field) {
+    const decimalOptions = {
+      force_decimal: options.range[0] !== 0,
+      decimal_digits: options.range.join(','),
+    }
+
+    /**
+     * The value is also accepted when the original string input
+     * has the decimal places, so that "10.00" passes "decimal(2)"
+     */
     if (
-      !helpers.isDecimal(String(value), {
-        force_decimal: options.range[0] !== 0,
-        decimal_digits: options.range.join(','),
-      })
+      !helpers.isDecimal(String(value), decimalOptions) &&
+      !(
+        typeof field.$originalValue === 'string' &&
+        helpers.isDecimal(field.$originalValue, decimalOptions)
+      )
     ) {
       field.report(messages.decimal, 'decimal', field, { digits: options.range.join('-') })
     }

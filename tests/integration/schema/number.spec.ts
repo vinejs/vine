@@ -51,4 +51,37 @@ test.group('VineNumber', () => {
       age: 22,
     })
   })
+
+  test('pass when string value has trailing zeros in decimal places', async ({ assert }) => {
+    const schema = vine.object({
+      price: vine.number().decimal(2),
+    })
+
+    for (const [price, expected] of [
+      ['9.99', 9.99],
+      ['10.00', 10],
+      ['9.90', 9.9],
+    ] as const) {
+      await assert.validationOutput(vine.validate({ schema, data: { price } }), {
+        price: expected,
+      })
+    }
+  })
+
+  test('fail when numeric value does not have the decimal places', async ({ assert }) => {
+    const schema = vine.object({
+      price: vine.number().decimal(2),
+    })
+
+    for (const price of [10, 9.9, '9.999']) {
+      await assert.validationErrors(vine.validate({ schema, data: { price } }), [
+        {
+          field: 'price',
+          message: 'The price field must have 2 decimal places',
+          rule: 'decimal',
+          meta: { digits: '2' },
+        },
+      ])
+    }
+  })
 })

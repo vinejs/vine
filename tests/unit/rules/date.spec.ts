@@ -88,6 +88,39 @@ test.group('Date | date', () => {
     const output = validated.getOutput()
     assert.instanceOf(output, Date)
   })
+
+  test('report when value is not a valid ISO 8601 string', () => {
+    const date = dateRule({ formats: ['iso8601'] })
+
+    for (const value of [
+      'hello 2024',
+      '1',
+      '2024-02-30',
+      '2024-13-01',
+      '2024-01-01T24:00:00',
+      '2024-01-01T10:60:00Z',
+      '2024-01-01T10:00:00+24:00',
+    ]) {
+      validator.execute(date, value).assertError('The dummy field must be a datetime value')
+    }
+  })
+
+  test('pass validation when value is a valid ISO 8601 string', ({ assert }) => {
+    const date = dateRule({ formats: ['iso8601'] })
+
+    for (const value of [
+      '2024-02-29',
+      '2024-02-29T10:00',
+      '2024-02-29T10:00:00',
+      '2024-02-29T10:00:00Z',
+      '2024-02-29T10:00:00.123Z',
+      '2024-02-29T10:00:00.123456+05:30',
+    ]) {
+      const validated = validator.execute(date, value)
+      validated.assertSucceeded()
+      assert.instanceOf(validated.getOutput(), Date)
+    }
+  })
 })
 
 test.group('Date | equals', () => {

@@ -483,6 +483,19 @@ test.group('Number | decimals', () => {
     validated1.assertSucceeded()
     validated1.assertOutput(9)
   })
+
+  test('work fine when string value has trailing zeros in decimal places', () => {
+    const number = numberRule({})
+    const decimal = decimalRule({ range: [2] })
+
+    const validated = validator.withDataTypeValidator(number).execute([decimal], '10.00')
+    validated.assertSucceeded()
+    validated.assertOutput(10)
+
+    const validated1 = validator.withDataTypeValidator(number).execute([decimal], '9.90')
+    validated1.assertSucceeded()
+    validated1.assertOutput(9.9)
+  })
 })
 
 test.group('Number | withoutDecimals', () => {

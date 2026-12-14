@@ -201,6 +201,22 @@ test.group('VineDate', () => {
     assert.equal(result.created_at.getFullYear(), '2018')
   })
 
+  test('fail when value is not a valid ISO 8601 date', async ({ assert }) => {
+    const schema = vine.object({
+      created_at: vine.date({ formats: ['iso8601'] }),
+    })
+
+    for (const value of ['hello 2024', '2024-02-30', '2024-13-01', '1']) {
+      await assert.validationErrors(vine.validate({ schema, data: { created_at: value } }), [
+        {
+          field: 'created_at',
+          message: 'The created_at field must be a datetime value',
+          rule: 'date',
+        },
+      ])
+    }
+  })
+
   test('pass validation when optional date field is missing', async ({ assert }) => {
     const schema = vine.object({
       required_date: vine.date(),

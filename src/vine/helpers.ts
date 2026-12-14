@@ -68,6 +68,15 @@ export const DEFAULT_DATE_FORMATS = ['YYYY-MM-DD', 'YYYY-MM-DD HH:mm:ss']
  */
 export const ULID = /^[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}$/
 
+/**
+ * Regular expression for the ISO 8601 strings accepted by the "iso8601" date format.
+ * A calendar date (YYYY-MM-DD), optionally followed by "T" and a time (HH:mm, HH:mm:ss
+ * or HH:mm:ss with fractional seconds), optionally followed by "Z" or a UTC offset (±HH:mm).
+ * This is the JavaScript date time string format, allowing any number of fraction digits.
+ */
+export const ISO_8601 =
+  /^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?)?$/
+
 dayjs.extend(customParseFormat)
 dayjs.extend(isSameOrAfter)
 dayjs.extend(isSameOrBefore)
@@ -371,9 +380,13 @@ export const helpers = {
 
     /**
      * If datetime is invalid and the ISO format is allowed,
-     * then we reattempt to parse the date without formats
+     * then we reattempt to parse the date without formats.
+     *
+     * Parsing without formats is lenient (it rolls over "2024-02-30"
+     * to March and hands other strings to "new Date"). Therefore, we
+     * only do it for ISO 8601 strings with an existing calendar date.
      */
-    if (!dateTime.isValid() && isISOAllowed) {
+    if (!dateTime.isValid() && isISOAllowed && helpers.isISO8601(value)) {
       dateTime = dayjs(value)
     }
 
@@ -457,6 +470,27 @@ export const helpers = {
   isSlug: isSlug.default,
   /** Validates decimal numbers */
   isDecimal: isDecimal.default,
+
+  /**
+   * Checks if the value is an ISO 8601 date or date-time string (see the
+   * ISO_8601 regular expression) with an existing calendar date.
+   *
+   * @param value - The value to check
+   * @returns True if the value is an ISO 8601 string, false otherwise
+   *
+   * @example
+   * helpers.isISO8601('2024-02-29T10:00:00Z') // true
+   * helpers.isISO8601('2024-02-30') // false (no such day)
+   * helpers.isISO8601('hello 2024') // false
+   */
+  isISO8601(value: unknown): value is string {
+    return (
+      typeof value === 'string' &&
+      ISO_8601.test(value) &&
+      dayjs(value.slice(0, 10), 'YYYY-MM-DD', true).isValid()
+    )
+  },
+
   /** Array of supported mobile phone locales/countries */
   mobileLocales: mobilePhoneLocales as MobilePhoneLocale[],
   /** Array of supported postal code country codes */
