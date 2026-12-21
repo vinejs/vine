@@ -248,9 +248,7 @@ export class MetaModifier<
     refs: RefsStore,
     options: ParserOptions
   ): LiteralNode & { subtype: string } {
-    const output = this.#parent[PARSE](propertyName, refs, options)
-    output.allowNull = true
-    return output
+    return this.#parent[PARSE](propertyName, refs, options)
   }
 }
 
