@@ -582,6 +582,32 @@ test.group('Validator | regression', () => {
       }
     )
   })
+
+  test('do not allow null values when meta is defined on a literal schema', async ({ assert }) => {
+    const validator = vine.create({
+      title: vine.string().meta({ description: 'Post title' }),
+    })
+    await assert.validationErrors(validator.validate({ title: null }), [
+      {
+        field: 'title',
+        message: 'The title field must be defined',
+        rule: 'required',
+      },
+    ])
+  })
+
+  test('allow null values when meta is defined on a nullable literal schema', async ({
+    assert,
+  }) => {
+    const validator = vine.create({
+      title: vine.string().nullable().meta({ description: 'Post title' }),
+      score: vine.number().meta({ description: 'Score' }).nullable(),
+    })
+    await assert.validationOutput(validator.validate({ title: null, score: null }), {
+      title: null,
+      score: null,
+    })
+  })
 })
 
 test.group('Validator | standard validator', () => {
